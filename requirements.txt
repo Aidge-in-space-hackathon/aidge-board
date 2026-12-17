@@ -1,0 +1,8 @@
+aidge-core==0.11.2
+aidge-backend-cpu==0.11.2
+aidge-onnx==0.11.2
+aidge-export-cpp==0.11.2
+onnx
+onnxruntime
+numpy
+pillow

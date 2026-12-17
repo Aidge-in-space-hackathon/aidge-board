@@ -1,0 +1,33 @@
+"""Export d'un encodeur ONNX en C++ avec Aidge, taille de tuile figée.
+
+Usage : python scripts/export_aidge.py models/ft74_encodeur.onnx --tile 3 64 64 --out build/ft74_fp32
+"""
+import argparse, os, shutil
+from pathlib import Path
+import numpy as np
+import aidge_core, aidge_backend_cpu  # noqa: F401  (aidge_core d'abord)
+import aidge_core.export_utils as eu
+import aidge_onnx
+
+p = argparse.ArgumentParser()
+p.add_argument("onnx")
+p.add_argument("--tile", nargs=3, type=int, default=[3, 64, 64])
+p.add_argument("--out", required=True)
+a = p.parse_args()
+
+c, h, w = a.tile
+out = Path(a.out).resolve()
+shutil.rmtree(out, ignore_errors=True)
+out.parent.mkdir(parents=True, exist_ok=True)
+
+model = aidge_onnx.load_onnx(a.onnx)
+sample = np.random.default_rng(0).random((1, c, h, w), dtype=np.float32)
+cfg = eu.config.ExportConfig(target="host", export_folder=str(out), compile=False, cuda=False,
+                             dtype="float32", legacy=False, dformat="nchw", nb_test=0)
+prev = os.getcwd(); os.chdir(out.parent)
+try:
+    art = eu.export(graph=model, config=cfg, input_tensors=[aidge_core.Tensor(sample)], labels=None)
+finally:
+    os.chdir(prev)
+print("entrées :", art.manifest.inputs)
+print("sorties :", art.manifest.outputs)

@@ -1,0 +1,4 @@
+build/
+resultats/
+models/*.onnx
+__pycache__/
