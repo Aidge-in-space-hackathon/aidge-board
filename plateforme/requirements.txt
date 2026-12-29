@@ -1,0 +1,5 @@
+gradio>=6.34,<7
+numpy
+onnxruntime
+pandas
+pillow

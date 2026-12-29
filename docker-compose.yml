@@ -1,0 +1,57 @@
+# Aidge-board : interface de test et carte simulée.
+#   docker compose up --build        puis http://localhost:7870
+# La simulation marche sans carte ni clé. Pour la carte réelle, la clé build/cle_carte est lue si elle existe.
+name: aidge-board
+
+services:
+  interface:
+    build:
+      context: .
+      dockerfile: plateforme/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:7870:7870"                                  # ce PC uniquement
+    environment:
+      AIDGE_BOARD_ECOUTE: 0.0.0.0                              # dans le conteneur ; publié sur 127.0.0.1 ci-dessus
+      AIDGE_BOARD_RACINE: /depot
+      TZ: ${TZ:-Europe/Paris}
+      AIDGE_CARTE_HOTE: ${AIDGE_CARTE_HOTE:-root@192.168.0.13}
+      AIDGE_CARTE_HOTES_CONNUS: /etat/known_hosts
+      AIDGE_BOARD_LIEN: ${AIDGE_BOARD_LIEN:-}                  # 1 : lien public temporaire, voir README
+      AIDGE_BOARD_LIEN_BINAIRE: ${AIDGE_BOARD_LIEN_BINAIRE:-}  # 1 : autorise l'envoi de binaire par ce lien
+      AIDGE_BOARD_ACCES: ${AIDGE_BOARD_ACCES:-}                # identifiant:motdepasse, à mettre dans .env
+      AIDGE_SIM_HOTE: root@carte-simulee
+      AIDGE_SIM_CLES: /cles-simulation
+    volumes:
+      - ./build:/depot/build:ro                                # binaires compilés et clé de la carte
+      - ./data:/depot/data:ro
+      - ./models:/depot/models:ro
+      - ./pret_a_tester:/depot/pret_a_tester:ro
+      - ./resultats:/depot/resultats
+      - cles-simulation:/cles-simulation:ro
+      - etat:/etat                                             # clé d'hôte de la carte réelle
+    networks: [default, simulation]
+    depends_on: [carte-simulee]
+
+  # Temps émulés, non représentatifs : cette cible sert à vérifier la chaîne et la justesse.
+  carte-simulee:
+    build:
+      context: .
+      dockerfile: plateforme/simulateur/Dockerfile
+    init: true
+    hostname: carte-simulee
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    volumes:
+      - cles-simulation:/cles-simulation
+    networks: [simulation]                                     # aucun port publié
+
+networks:
+  simulation:
+    internal: true                                             # pas d'accès à Internet ni au réseau local
+
+volumes:
+  cles-simulation:
+  etat:

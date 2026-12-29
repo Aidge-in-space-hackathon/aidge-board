@@ -1,0 +1,7 @@
+# Les scripts exécutés sous Linux doivent garder des fins de ligne LF, même clonés sous Windows.
+*.sh text eol=lf
+*.patch text eol=lf
+*.bin binary
+*.ais binary
+pret_a_tester/fpga/encodeur_fpga binary
+pret_a_tester/flottant_ft98/encodeur_arm binary

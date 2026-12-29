@@ -1,0 +1,5 @@
+# Les images ne contiennent que du code : ni clés, ni modèles, ni données (montés par docker-compose.yml).
+*
+!requirements.txt
+!plateforme
+**/__pycache__
