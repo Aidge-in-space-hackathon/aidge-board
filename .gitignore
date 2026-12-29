@@ -1,4 +1,16 @@
-build/
-resultats/
+/build/
+/resultats/
 models/*.onnx
+/viveris-test/
+data/kodak/
+*.pt
 __pycache__/
+.pytest_cache/
+.env
+.github/modernize/
+
+# simulation et synthèse du FPGA
+fpga/sortie/
+fpga/simulation/obj/
+fpga/simulation/*.bin
+fpga/simulation/*.log
