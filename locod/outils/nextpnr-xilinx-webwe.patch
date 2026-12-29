@@ -1,0 +1,17 @@
+diff --git a/xilinx/pack.cc b/xilinx/pack.cc
+index 3080a02..49e0e57 100644
+--- a/xilinx/pack.cc
++++ b/xilinx/pack.cc
+@@ -764,6 +764,12 @@ void XC7Packer::pack_bram()
+     for (int i = 4; i < 8; i++)
+         bram_rules[ctx->id("RAMB36E1")].port_multixform[ctx->id(std::string("WEBWE[" + std::to_string(i) + "]"))] = {};
+ 
++    // 18-bit TDP mode: like WEA, each logical WEBWE bit drives two bel pins. Without this rule WEBWE[i] lands on
++    // bel pin WEBWE<i> and the port B byte enables of the low and high bytes get mixed up.
++    for (int i = 0; i < 4; i++)
++        bram_rules[ctx->id("RAMB18E1")].port_multixform[ctx->id(std::string("WEBWE[" + std::to_string(i) + "]"))] = {
++                ctx->id("WEBWE" + std::to_string(i * 2)), ctx->id("WEBWE" + std::to_string(i * 2 + 1))};
++
+     // Process SDP BRAM first
+     for (auto cell : sorted(ctx->cells)) {
+         CellInfo *ci = cell.second;
