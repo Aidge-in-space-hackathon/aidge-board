@@ -8,17 +8,19 @@ Sous-commandes :
 
 Exemple de bout en bout :
   python scripts/carte.py tuiles data/tuiles --out build/tuiles.bin
-  python scripts/carte.py ref models/ft74_encodeur.onnx build/tuiles.bin --out build/ref.bin
-  python scripts/carte.py run build/ft74_fp32/encodeur_arm build/tuiles.bin --nom ft74_fp32
-  python scripts/carte.py comparer resultats/ft74_fp32/sortie.bin build/ref.bin
+  python scripts/carte.py ref models/encodeur.onnx build/tuiles.bin --out build/ref.bin
+  python scripts/carte.py run build/essai/encodeur_arm build/tuiles.bin --nom essai
+  python scripts/carte.py comparer resultats/essai/sortie.bin build/ref.bin
 """
-import argparse, csv, datetime, json, subprocess, sys
+import argparse, csv, datetime, json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
 
-HOTE = "root@192.168.0.10"          # image LoCod de la carte
+HOTE = os.environ.get("AIDGE_CARTE_HOTE", "root@192.168.0.13")
 DOSSIER_CARTE = "/home/root/bench"
 SSH_OPTS = ["-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=5"]
+if os.environ.get("AIDGE_CARTE_CLE"):
+    SSH_OPTS += ["-i", os.environ["AIDGE_CARTE_CLE"]]          # clé SSH, sinon mot de passe
 TUILE = (3, 64, 64)
 
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compile un export Aidge C++ avec le banc embarqué.
-# Usage : scripts/build.sh build/ft74_fp32 [arm|host]
+# Usage : scripts/build.sh build/essai [arm|host]
 #   arm  : compilateur croisé (SDK PetaLinux si sourcé, sinon arm-linux-gnueabihf-g++), lien statique
 #   host : g++ du PC, pour vérifier avant de passer sur la carte
 set -eu

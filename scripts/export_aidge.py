@@ -1,6 +1,6 @@
 """Export d'un encodeur ONNX en C++ avec Aidge, taille de tuile figée.
 
-Usage : python scripts/export_aidge.py models/ft74_encodeur.onnx --tile 3 64 64 --out build/ft74_fp32
+Usage : python scripts/export_aidge.py models/encodeur.onnx --tile 3 64 64 --out build/essai
 """
 import argparse, os, shutil
 from pathlib import Path
