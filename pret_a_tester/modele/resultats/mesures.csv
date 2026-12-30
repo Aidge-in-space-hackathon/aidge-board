@@ -1,0 +1,4 @@
+tuiles,iterations,ms_moyen,ms_min,ms_median,ms_p95,ms_max,tuiles_par_s,charge_cpu,rss_max_ko,nom,date,taille_binaire_o,cible,symboles_identiques,jeu,binaire_sha256
+8,5,1907.8,1906.852,1907.846,1908.53,1908.685,0.52,1.0,8192,ft98_fp32_carte,2026-12-29T11:33:43,6599608
+8,1,1907.475,1906.985,1907.552,1907.749,1907.835,0.52,1.0,8192,ft98_interface,2026-12-29T13:00:08+00:00,6599608,carte réelle,100.0,data/tuiles,6a978e69eac3d100dae7539236be562690adc6fb15da2a0fc67b143422132cfa
+8,1,864.51,829.051,870.375,886.008,894.527,1.16,1.0,15160,ft98_fp32,2026-12-29T16:57:52+01:00,6599608,carte simulée (émulé),100.0,data/tuiles,6a978e69eac3d100dae7539236be562690adc6fb15da2a0fc67b143422132cfa

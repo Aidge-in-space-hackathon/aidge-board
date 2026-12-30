@@ -1,0 +1,15 @@
+{
+  "tuiles": 8,
+  "iterations": 5,
+  "ms_moyen": 1907.8,
+  "ms_min": 1906.852,
+  "ms_median": 1907.846,
+  "ms_p95": 1908.53,
+  "ms_max": 1908.685,
+  "tuiles_par_s": 0.52,
+  "charge_cpu": 1.0,
+  "rss_max_ko": 8192,
+  "nom": "ft98_fp32_carte",
+  "date": "2026-12-29T11:33:43",
+  "taille_binaire_o": 6599608
+}

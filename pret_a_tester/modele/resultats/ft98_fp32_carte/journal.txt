@@ -1,0 +1,11 @@
+== carte
+Linux petalinux_pynqz2 6.6.10-xilinx-v2024.1-g3af4295e00ef #1 SMP PREEMPT Sat Apr 27 05:22:24 UTC 2024 armv7l GNU/Linux
+model name	: ARMv7 Processor rev 0 (v7l)
+coeurs : 2
+MemTotal:         508436 kB
+MemFree:          466060 kB
+CmaTotal:          16384 kB
+CmaFree:           16092 kB
+operating
+== inference
+{"tuiles": 8, "iterations": 5, "ms_moyen": 1907.800, "ms_min": 1906.852, "ms_median": 1907.846, "ms_p95": 1908.530, "ms_max": 1908.685, "tuiles_par_s": 0.52, "charge_cpu": 1.000, "rss_max_ko": 8192}

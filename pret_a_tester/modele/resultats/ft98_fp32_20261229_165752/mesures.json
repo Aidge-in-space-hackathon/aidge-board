@@ -1,0 +1,29 @@
+{
+  "tuiles": 8,
+  "iterations": 1,
+  "ms_moyen": 864.51,
+  "ms_min": 829.051,
+  "ms_median": 870.375,
+  "ms_p95": 886.008,
+  "ms_max": 894.527,
+  "tuiles_par_s": 1.16,
+  "charge_cpu": 1.0,
+  "rss_max_ko": 15160,
+  "nom": "ft98_fp32",
+  "date": "2026-12-29T16:57:52+01:00",
+  "taille_binaire_o": 6599608,
+  "cible": "carte simulée (émulé)",
+  "symboles_identiques": 100.0,
+  "jeu": "data/tuiles",
+  "binaire_sha256": "6a978e69eac3d100dae7539236be562690adc6fb15da2a0fc67b143422132cfa",
+  "noms_tuiles": [
+    "0300724_000.png [0,0]",
+    "GSFC_20171208_Archive_e000278_014.png [0,0]",
+    "GSFC_20171208_Archive_e000439_022.png [0,0]",
+    "GSFC_20171208_Archive_e000846_006.png [0,0]",
+    "GSFC_20171208_Archive_e001034_014.png [0,0]",
+    "GSFC_20171208_Archive_e001326_022.png [0,0]",
+    "PIA12868_013.png [0,0]",
+    "PIA20357_014.png [0,0]"
+  ]
+}
