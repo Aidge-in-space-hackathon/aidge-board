@@ -4,6 +4,7 @@ models/*.onnx
 /viveris-test/
 data/kodak/
 *.pt
+!pret_a_tester/modele/ft115.pt
 __pycache__/
 .pytest_cache/
 .env
