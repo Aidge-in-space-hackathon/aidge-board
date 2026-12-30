@@ -4,30 +4,31 @@
 name: aidge-board
 
 services:
+  # Page web de la plateforme ; se connecte à la carte réelle ou à carte-simulee.
   interface:
     build:
       context: .
       dockerfile: plateforme/Dockerfile
-    init: true
+    init: true                                                 # termine proprement les processus ssh
     ports:
       - "127.0.0.1:7870:7870"                                  # ce PC uniquement
     environment:
       AIDGE_BOARD_ECOUTE: 0.0.0.0                              # dans le conteneur ; publié sur 127.0.0.1 ci-dessus
-      AIDGE_BOARD_RACINE: /depot
-      TZ: ${TZ:-Europe/Paris}
-      AIDGE_CARTE_HOTE: ${AIDGE_CARTE_HOTE:-root@192.168.0.13}
-      AIDGE_CARTE_HOTES_CONNUS: /etat/known_hosts
+      AIDGE_BOARD_RACINE: /depot                               # racine du dépôt dans le conteneur
+      TZ: ${TZ:-Europe/Paris}                                  # heure des essais enregistrés
+      AIDGE_CARTE_HOTE: ${AIDGE_CARTE_HOTE:-root@192.168.0.13} # adresse de la carte réelle
+      AIDGE_CARTE_HOTES_CONNUS: /etat/known_hosts              # gardé entre deux démarrages
       AIDGE_BOARD_LIEN: ${AIDGE_BOARD_LIEN:-}                  # 1 : lien public temporaire, voir README
       AIDGE_BOARD_LIEN_BINAIRE: ${AIDGE_BOARD_LIEN_BINAIRE:-}  # 1 : autorise l'envoi de binaire par ce lien
       AIDGE_BOARD_ACCES: ${AIDGE_BOARD_ACCES:-}                # identifiant:motdepasse, à mettre dans .env
-      AIDGE_SIM_HOTE: root@carte-simulee
-      AIDGE_SIM_CLES: /cles-simulation
+      AIDGE_SIM_HOTE: root@carte-simulee                       # nom du service ci-dessous
+      AIDGE_SIM_CLES: /cles-simulation                         # clés créées par le simulateur
     volumes:
       - ./build:/depot/build:ro                                # binaires compilés et clé de la carte
       - ./data:/depot/data:ro
       - ./models:/depot/models:ro
       - ./pret_a_tester:/depot/pret_a_tester:ro
-      - ./resultats:/depot/resultats
+      - ./resultats:/depot/resultats                           # seul dossier du dépôt où l'interface écrit
       - cles-simulation:/cles-simulation:ro
       - etat:/etat                                             # clé d'hôte de la carte réelle
     networks: [default, simulation]
@@ -40,10 +41,10 @@ services:
       dockerfile: plateforme/simulateur/Dockerfile
     init: true
     hostname: carte-simulee
-    cpus: 2
+    cpus: 2                                                    # comme la PYNQ-Z2 : 2 cœurs, 512 Mo
     mem_limit: 512m
-    memswap_limit: 512m
-    pids_limit: 128
+    memswap_limit: 512m                                        # pas de mémoire d'échange
+    pids_limit: 128                                            # nombre de processus borné
     volumes:
       - cles-simulation:/cles-simulation
     networks: [simulation]                                     # aucun port publié
@@ -53,5 +54,5 @@ networks:
     internal: true                                             # pas d'accès à Internet ni au réseau local
 
 volumes:
-  cles-simulation:
-  etat:
+  cles-simulation:                                             # clés de la carte simulée
+  etat:                                                        # clé d'hôte de la carte réelle

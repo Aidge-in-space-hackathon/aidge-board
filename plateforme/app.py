@@ -1,4 +1,9 @@
-"""Interface Gradio d'Aidge-board.  Lancement : python -m plateforme.app  (http://127.0.0.1:7870)"""
+"""Interface web (Gradio) d'Aidge-board : choisir une cible, un binaire et des images, lancer un essai, lire les mesures.
+
+Lancement : python -m plateforme.app, puis http://127.0.0.1:7870
+Cette page ne fait que l'affichage. Le contrôle des fichiers est dans donnees.py, la connexion à la carte dans cibles.py et
+l'historique dans mesures.py. Les erreurs prévues sont des Refus, dont le message est affiché tel quel.
+"""
 import datetime
 import html
 import json
@@ -13,34 +18,41 @@ import pandas as pd
 from . import cibles, donnees, mesures
 from .donnees import Refus
 
-RACINE = cibles.RACINE
-RESULTATS = RACINE / "resultats"
-JOURNAL = RESULTATS / "mesures.csv"
-REELLE, SIMULEE = "Carte réelle", "Carte simulée"
+RACINE = cibles.RACINE  # racine du dépôt
+RESULTATS = RACINE / "resultats"  # un dossier par essai
+JOURNAL = RESULTATS / "mesures.csv"  # historique commun avec scripts/carte.py
+REELLE, SIMULEE = "Carte réelle", "Carte simulée"  # choix proposés dans la page
+# Temps par tuile supposé tant qu'aucun essai n'existe, par type de cible (vrai : simulée).
 MS_PAR_DEFAUT = {False: 1908.0, True: 900.0}                   # ft98 : carte le 29/12/2026, qemu sur PC
 # Lien public temporaire (gradio.live) : connexion obligatoire, adresse de carte figée, envoi de binaire fermé par défaut
 # car un binaire s'exécute en root sur la carte.
 LIEN = os.environ.get("AIDGE_BOARD_LIEN", "") == "1"
+# l'envoi de binaire est-il permis ?
 ENVOI_BINAIRE = not LIEN or os.environ.get("AIDGE_BOARD_LIEN_BINAIRE", "") == "1"
 AVERTISSEMENT = "⚠️ **Temps émulés, non représentatifs de la carte.** Seule la justesse est exploitable."
+# Colonnes montrées dans l'historique, avec leur titre.
 NOMS = {"date": "Date", "nom": "Essai", "cible": "Cible", "ms_moyen": "ms par tuile", "tuiles_par_s": "Tuiles/s",
         "charge_cpu": "Charge CPU", "rss_max_ko": "Mémoire (Ko)", "symboles_identiques": "Symboles identiques (%)",
         "tuiles": "Tuiles", "iterations": "Itérations", "jeu": "Jeu"}
 
 
 def _presents(*motifs):
+    """Fichiers du dépôt qui correspondent aux motifs, en chemins relatifs triés."""
     return sorted({p.relative_to(RACINE).as_posix() for m in motifs for p in RACINE.glob(m) if p.is_file()})
 
 
 def binaires():
+    """Encodeurs compilés pour ARM présents dans le dépôt."""
     return _presents("pret_a_tester/encodeur_arm", "pret_a_tester/*/encodeur_arm", "build/*/encodeur_arm")
 
 
 def onnx():
+    """Modèles ONNX présents, utilisables comme référence."""
     return _presents("models/*.onnx")
 
 
 def jeux():
+    """Dossiers de data/ qui contiennent des images."""
     d = RACINE / "data"
     return sorted({p.parent.relative_to(RACINE).as_posix() for p in d.rglob("*") if p.suffix.lower() in donnees.EXTENSIONS})
 
@@ -55,16 +67,19 @@ def _choisir(envoye, present, permis, quoi):
 
 
 def _binaire(envoye, present):
+    """Binaire à tester ; refuse un envoi quand la page est ouverte par un lien public."""
     if envoye and not ENVOI_BINAIRE:
         raise Refus("L'envoi de binaire est fermé en accès distant : choisissez un binaire présent.")
     return _choisir(envoye, present, binaires(), "un binaire")
 
 
 def _cible(type_cible, hote):
+    """Cible choisie dans la page. Par un lien public, l'adresse de la carte ne peut pas être changée."""
     return cibles.cible(type_cible == SIMULEE, cibles.HOTE_REEL if LIEN else hote)
 
 
 def _images(envoyees, jeu):
+    """(images, nom du jeu) : les images envoyées si elles existent, sinon le dossier choisi."""
     if envoyees:
         return donnees.lire_images(envoyees), "envoi : " + ", ".join(Path(f).name for f in envoyees)[:80]
     if jeu not in jeux():
@@ -75,7 +90,7 @@ def _images(envoyees, jeu):
 
 def _ms_estimees(simulee):
     """Dernier temps mesuré sur ce type de cible, sinon la valeur de référence de ft98."""
-    for l in reversed(mesures.lire(JOURNAL)):
+    for l in reversed(mesures.lire(JOURNAL)):  # du plus récent au plus ancien
         if ("simulée" in l["cible"]) == simulee:
             try:
                 return float(l["ms_moyen"])
@@ -85,11 +100,13 @@ def _ms_estimees(simulee):
 
 
 def voir_etat(type_cible, hote):
+    """Bouton « Vérifier la cible » : joint la cible et décrit ce qu'elle est."""
     try:
         c = _cible(type_cible, hote)
         i = cibles.etat(c)
     except Refus as e:
         return f"🔴 **Injoignable ou refusée.** {e}"
+    # Mémoire en Mo, à partir d'une valeur en Ko.
     mo = lambda k: f"{int(i[k]) // 1024} Mo" if i.get(k, "").isdigit() else "inconnue"   # noqa: E731
     if c.simulee:
         return (f"🟡 **Carte simulée joignable** : Cortex-A9 émulé par qemu sur {i['arch']}, {i['coeurs']} cœurs, "
@@ -99,6 +116,7 @@ def voir_etat(type_cible, hote):
 
 
 def voir_binaire(envoye, present):
+    """Décrit le binaire choisi, ou explique pourquoi il est refusé."""
     try:
         p = _binaire(envoye, present)
         sha, statique = donnees.controler_elf(p)
@@ -109,18 +127,21 @@ def voir_binaire(envoye, present):
 
 
 def voir_jeu(type_cible, envoyees, jeu, maximum, iterations, echauffement):
+    """Décrit le jeu choisi : nombre de tuiles testées et durée estimée."""
     try:
         images, _ = _images(envoyees, jeu)
         total = sum(donnees.compter(images))
     except Refus as e:
         return f"🔴 {e}"
-    n = min(total, int(maximum))
+    n = min(total, int(maximum))  # tuiles réellement testées
+    # durée estimée, en secondes
     s = _ms_estimees(type_cible == SIMULEE) * (n * int(iterations) + int(echauffement)) / 1000
     return (f"{len(images)} image(s), {total} tuiles 64×64 ; **{n} seront testées**"
             f"{', réparties sur tout le jeu' if n < total else ''}. Durée estimée : **{s:.0f} s** hors transfert.")
 
 
 def tableau():
+    """Historique affiché, essai le plus récent en premier."""
     d = pd.DataFrame(reversed(mesures.lire(JOURNAL)), columns=mesures.COLONNES)
     return d[list(NOMS)].rename(columns=NOMS)
 
@@ -131,11 +152,11 @@ def graphique():
     for l in mesures.lire(JOURNAL)[-12:]:
         try:
             essais.append((l["nom"], l["cible"], float(l["ms_moyen"])))
-        except ValueError:
+        except ValueError:  # ligne incomplète : ignorée
             continue
     if not essais:
         return "Aucun essai pour l'instant."
-    maxi = max(ms for *_, ms in essais) or 1
+    maxi = max(ms for *_, ms in essais) or 1  # barre la plus longue ; jamais nul
     barres = "".join(
         f'<div style="margin:6px 0"><div>{html.escape(nom)} <small>({html.escape(c)})</small></div>'
         f'<div style="display:flex;align-items:center;gap:8px"><div style="height:14px;border-radius:4px;'
@@ -147,16 +168,20 @@ def graphique():
 def lancer(type_cible, hote, bin_envoye, bin_present, img_envoyees, jeu, maximum, onnx_envoye, onnx_present,
            nom, iterations, echauffement, delai):
     """Un essai complet ; produit (message, résultats, historique, graphique, bouton lancer, bouton arrêter)."""
+    # États des deux boutons : pendant l'essai, seul l'arrêt est possible.
     rien, occupe = gr.skip(), (gr.update(interactive=False), gr.update(interactive=True))
     libre = (gr.update(interactive=True), gr.update(interactive=False))
+    # Chaque yield met la page à jour ; "rien" laisse un élément tel quel.
     yield "⏳ Préparation", "", rien, rien, *occupe
     try:
+        # Tout est contrôlé avant de toucher à la cible.
         c = _cible(type_cible, hote)
         binaire = _binaire(bin_envoye, bin_present)
         sha, _ = donnees.controler_elf(binaire)
         images, nom_jeu = _images(img_envoyees, jeu)
         tuiles, noms, total = donnees.decouper(images, maximum)
         reference = Path(onnx_envoye) if onnx_envoye else (RACINE / onnx_present if onnx_present in onnx() else None)
+        # Suit l'essai : executer donne l'avancement, puis renvoie les mesures et les latents par StopIteration.
         essai = cibles.executer(c, binaire, tuiles, iterations, echauffement, delai, _ms_estimees(c.simulee))
         try:
             while True:
@@ -167,31 +192,35 @@ def lancer(type_cible, hote, bin_envoye, bin_present, img_envoyees, jeu, maximum
                     break
                 yield f"⏳ {message}\n\n`{'█' * round(part * 30):░<30}` {part:.0%}", rien, rien, rien, *occupe
         finally:
-            essai.close()
-        if not latents or len(latents) % (4 * len(tuiles)):
+            essai.close()  # page fermée ou erreur : déclenche le nettoyage dans executer
+        if not latents or len(latents) % (4 * len(tuiles)):  # 4 octets par valeur, même nombre pour chaque tuile
             raise Refus("La taille des latents ne correspond pas au nombre de tuiles.")
         if m["tuiles"] != len(tuiles):
             raise Refus(f"Le binaire a lu {m['tuiles']} tuiles au lieu de {len(tuiles)} : il n'attend pas des tuiles 3×64×64.")
+        # latents ; message d'alerte ; justesse ; écart maximal
         sortie, probleme, exact, ecart = np.frombuffer(latents, "<f4"), "", None, None
         if reference:
             yield "⏳ Comparaison avec onnxruntime", rien, rien, rien, *occupe
             try:
                 exact, ecart = donnees.justesse(tuiles, sortie, reference)
-            except Refus as e:
+            except Refus as e:  # l'essai reste valable, même sans comparaison
                 probleme = f"\n\n🔴 {e}"
+        # Enregistrement : le nom est nettoyé, car il sert de nom de dossier et finit dans un tableur.
         date = datetime.datetime.now().astimezone()
         nom = re.sub(r"[^\w.-]+", "_", nom or "").strip("._-")[:60] or "essai"
         m |= {"nom": nom, "date": date.isoformat(timespec="seconds"), "taille_binaire_o": binaire.stat().st_size,
               "cible": c.nom, "symboles_identiques": "" if exact is None else round(exact, 3),
+              # un texte commençant par =, +, - ou @ serait lu comme une formule
               "jeu": re.sub(r"[\r\n]|^[=+@-]+", "", nom_jeu), "binaire_sha256": sha}
         dossier = RESULTATS / f"{nom}_{date:%Y%m%d_%H%M%S}"
         dossier.mkdir(parents=True)
         (dossier / "sortie.bin").write_bytes(latents)
         (dossier / "mesures.json").write_text(json.dumps(m | {"noms_tuiles": noms}, indent=2, ensure_ascii=False), encoding="utf-8")
         mesures.ajouter(JOURNAL, m)
-    except (Refus, ValueError, OSError) as e:
+    except (Refus, ValueError, OSError) as e:  # erreur prévue : affichée, puis la page redevient utilisable
         yield f"🔴 {e}", rien, rien, rien, *libre
         return
+    # Texte des résultats.
     juste = "non vérifiée (pas d'ONNX)" if exact is None else f"**{exact:.3f} %** de symboles identiques (écart max {ecart:.1e})"
     if exact is not None and exact < 99:
         probleme = "\n\n🔴 Justesse trop faible : vérifiez d'abord que l'ONNX est bien le modèle de ce binaire."
@@ -206,6 +235,7 @@ def lancer(type_cible, hote, bin_envoye, bin_present, img_envoyees, jeu, maximum
 
 
 def arreter(type_cible, hote):
+    """Bouton « Arrêter » : demande la fin de l'essai en cours sur la cible choisie."""
     try:
         ok = cibles.demander_arret(_cible(type_cible, hote))
     except Refus as e:
@@ -216,6 +246,7 @@ def arreter(type_cible, hote):
 
 
 def recharger():
+    """Met à jour les listes et l'historique à l'ouverture de la page, en proposant ft98 par défaut."""
     b, o, j = binaires(), onnx(), jeux()
     ft98 = next((x for x in b if "ft98" in x), b[0] if b else None)
     return (gr.update(choices=b, value=ft98), gr.update(choices=["(aucune)"] + o, value=next((x for x in o if "ft98" in x), "(aucune)")),
@@ -223,10 +254,12 @@ def recharger():
 
 
 def construire():
+    """Construit la page : réglages à gauche, lancement et résultats à droite, historique en dessous."""
     with gr.Blocks(title="Aidge-board") as page:
         gr.Markdown("# Aidge-board\nEnvoyez un encodeur compilé pour ARM sur la PYNQ-Z2 (ou sur une carte simulée), "
                     "faites-lui traiter un jeu d'images et mesurez sa vitesse et sa justesse.")
         with gr.Row():
+            # Colonne de gauche : cible, binaire, images, référence, réglages.
             with gr.Column():
                 with gr.Group():
                     type_cible = gr.Radio([REELLE, SIMULEE], value=SIMULEE, label="1. Cible")
@@ -255,6 +288,7 @@ def construire():
                     echauffement = gr.Slider(0, 5, 1, step=1, label="Passages d'échauffement (non mesurés)")
                     delai = gr.Slider(10, 3600, 600, step=10, label="Délai maximal (s)")
             with gr.Column():
+                # Colonne de droite : lancement et résultats.
                 nom = gr.Textbox("ft98_fp32", label="5. Nom de l'essai", max_length=60)
                 with gr.Row():
                     go = gr.Button("Lancer l'essai", variant="primary")
@@ -266,6 +300,7 @@ def construire():
                     "Les temps « émulé » ne se comparent pas à ceux de la carte.")
         histo = gr.Dataframe(tableau, interactive=False, wrap=True)
 
+        # Réactions de la page.
         type_cible.change(lambda t: (gr.update(visible=t == REELLE), ""), type_cible, [hote, etat])
         verifier.click(voir_etat, [type_cible, hote], etat)
         gr.on([bin_present.change, bin_envoye.change], voir_binaire, [bin_envoye, bin_present], info_bin)
@@ -292,6 +327,7 @@ def acces():
 
 
 def main():
+    """Lance le serveur ; avec un lien public, écrit aussi son adresse dans resultats/lien_distant.txt."""
     page = construire()
     _, _, lien = page.launch(server_name=os.environ.get("AIDGE_BOARD_ECOUTE", "127.0.0.1"),
                              server_port=int(os.environ.get("AIDGE_BOARD_PORT", "7870")), auth=acces(), share=LIEN,
