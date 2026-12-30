@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 On-board image compression for the PYNQ-Z2 (Zynq-7020: 2x Cortex-A9 + FPGA, PetaLinux), Challenge Aidge "AIDGE IN SPACE". Model: bmshj2018 factorized, N=128, M=192, 3x64x64 tiles, trained in `aidge-train`. Two independent paths:
 
 - **Final encoder** (`encodeur/` + `fpga/`): hand-written C and Verilog, INT8, entropy coding included, 12.7 ms per tile. Its input is a `.pt` checkpoint, not ONNX.
-- **Aidge reference** (`scripts/` + `harness/`): ONNX -> Aidge 0.11.2 C++ -> ARM binary, float, 1908 ms per tile. `plateforme/` tests this kind of binary only.
+- **Aidge reference** (`scripts/` + `harness/`): ONNX -> Aidge 0.11.2 C++ -> ARM binary, float, 1551 ms per tile (GCC 13; about 1900 with GCC 11). Model: `pret_a_tester/modele/ft115_encodeur.onnx`. `plateforme/` tests this kind of binary only.
 
 `locod/` holds the LoCod (C to HLS) experiments that led to the final engine. The README (French) is the public presentation: the GitHub repo is **public**. Code, comments, CLI output and commit messages are in French, without em dashes.
 
@@ -28,7 +28,7 @@ FPGA=/tools fpga/synthese.sh [seed=2] [freq=100]                    # open tools
 - The FPGA reads physical memory: `reserve()` finds one contiguous block per tile through `/proc/self/pagemap` and maps it cached via `/dev/mem`; coherency relies on the ACP port. Never go back to a single large block: it fails when memory is fragmented.
 - `moteur.v` weight format: rows of 256 bytes, two weights per DSP, the second one minus 1 when the first is negative (`lignes()` in `exporter.py`).
 - Clock: 90.9 MHz (set by `lancer.sh`). Exact at 100 MHz, wrong at 111 MHz despite nextpnr reporting 117.
-- `lancer.sh` arms the hardware watchdog: the board reboots if it hangs.
+- `lancer.sh` arms the hardware watchdog: the board reboots if it hangs. With the example images it also compares the output to `reference.ais` and must end with "VÉRIFIÉ". `DIVISEUR=13` lowers the clock to 76.9 MHz.
 - After any change, the 8-tile output must stay identical to `pret_a_tester/fpga/reference.ais`, in emulation and on the board.
 - `params.bin` differs between the CPU and FPGA encoders.
 
